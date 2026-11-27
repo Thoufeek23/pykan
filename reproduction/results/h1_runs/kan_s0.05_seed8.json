@@ -1,0 +1,87 @@
+{
+ "model": "kan",
+ "sigma": 0.05,
+ "seed": 8,
+ "grids": [
+  3,
+  5,
+  10,
+  20,
+  50,
+  100
+ ],
+ "steps": 200,
+ "per_grid": [
+  {
+   "G": 3,
+   "params": 36,
+   "train_rmse": 0.6247217059135437,
+   "val_rmse": 0.676388680934906,
+   "test_rmse": 0.6126481890678406,
+   "test_rmse_median": 0.2814943194389343,
+   "seconds": 31.81266474723816
+  },
+  {
+   "G": 5,
+   "params": 42,
+   "train_rmse": 0.5862834453582764,
+   "val_rmse": 0.6243872046470642,
+   "test_rmse": 0.5892460942268372,
+   "test_rmse_median": 0.27327921986579895,
+   "seconds": 41.44783163070679
+  },
+  {
+   "G": 10,
+   "params": 57,
+   "train_rmse": 0.5333030819892883,
+   "val_rmse": 0.5920108556747437,
+   "test_rmse": 0.564832866191864,
+   "test_rmse_median": 0.2548801898956299,
+   "seconds": 25.831884384155273
+  },
+  {
+   "G": 20,
+   "params": 87,
+   "train_rmse": 0.47194811701774597,
+   "val_rmse": 0.552105724811554,
+   "test_rmse": 0.5121117234230042,
+   "test_rmse_median": 0.19515109062194824,
+   "seconds": 36.40771818161011
+  },
+  {
+   "G": 50,
+   "params": 177,
+   "train_rmse": 0.3964317739009857,
+   "val_rmse": 0.46375030279159546,
+   "test_rmse": 0.4723942279815674,
+   "test_rmse_median": 0.16942596435546875,
+   "seconds": 59.26209259033203
+  },
+  {
+   "G": 100,
+   "params": 327,
+   "train_rmse": 0.3364318609237671,
+   "val_rmse": 0.5108970999717712,
+   "test_rmse": 0.49092528223991394,
+   "test_rmse_median": 0.1601099967956543,
+   "seconds": 84.6902871131897
+  }
+ ],
+ "wall_seconds": 280.0694320201874,
+ "env": {
+  "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "matplotlib": "3.10.0",
+  "sympy": "1.14.0",
+  "pykan": "0.2.8",
+  "device": "cpu",
+  "cuda": false,
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "ram_gb": null,
+  "cpu_count": 2,
+  "colab": true
+ }
+}

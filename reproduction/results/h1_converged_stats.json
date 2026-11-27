@@ -1,0 +1,59 @@
+{
+ "spearman_sigma_Gstar": {
+  "rho": -0.7631417437808768,
+  "p": 1.4438873189373427e-05,
+  "n": 24
+ },
+ "spearman_sigma_logratio": {
+  "rho": 0.3768673314407159,
+  "p": 0.06947661924915165,
+  "n": 24
+ },
+ "wilcoxon_Gstar_hi_lt_lo": {
+  "stat": 0.0,
+  "p": 0.015625,
+  "n": 6,
+  "sigma_lo": 0.0,
+  "sigma_hi": 0.1
+ },
+ "wilcoxon_logratio_hi_gt_lo": {
+  "stat": 16.0,
+  "p": 0.15625,
+  "n": 6,
+  "sigma_lo": 0.0,
+  "sigma_hi": 0.1
+ },
+ "verdict": {
+  "H1a_Gstar_shrinks": true,
+  "H1b_gap_shrinks": false,
+  "overall": "Partially supported",
+  "rule": "each part needs both its Spearman and its Wilcoxon test at p<0.05 in the predicted direction"
+ },
+ "failed_seeds_per_sigma": {
+  "0.0": [
+   2,
+   5,
+   6,
+   8
+  ],
+  "0.01": [
+   2,
+   5,
+   6,
+   8
+  ],
+  "0.05": [
+   2,
+   5,
+   6,
+   8
+  ],
+  "0.1": [
+   2,
+   5,
+   6,
+   8
+  ]
+ },
+ "rule": "run excluded if KAN train RMSE at G* > sigma + 0.05 (post hoc, exploratory)"
+}

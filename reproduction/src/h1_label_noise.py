@@ -305,12 +305,52 @@ def cmd_analyze(_):
     print(f"\nwrote results/h1_*.csv, h1_stats.json, h1_summary.md, figures/h1_rmse_vs_G.png, figures/h1_summary.png")
 
 
+FAIL_MARGIN = 0.05  # post hoc: a KAN run "failed to optimise" if train RMSE at G* > sigma + 0.05 (cannot even fit the noisy labels)
+
+
+def cmd_explore(_):
+    """EXPLORATORY (added after seeing the results, not pre-registered): separate KAN optimisation failures from noise effects.
+    Reads the same run JSONs; writes h1_converged_* files and figures/h1_summary_marked.png. The primary verdict stays in h1_stats.json."""
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt, matplotlib.ticker
+    kd, md = load(); ps = per_seed(kd, md)
+    ps["failed"] = ps.kan_train > ps.sigma + FAIL_MARGIN
+    fail_seeds = {s: sorted(g[g.failed].seed.tolist()) for s, g in ps.groupby("sigma")}
+    ok = ps[~ps.failed]
+    t = table(ok); t.to_csv(f"{RES}/h1_converged_table.csv", index=False)
+    st = stats(ok); st["failed_seeds_per_sigma"] = {str(k): v for k, v in fail_seeds.items()}
+    st["rule"] = f"run excluded if KAN train RMSE at G* > sigma + {FAIL_MARGIN} (post hoc, exploratory)"
+    json.dump(st, open(f"{RES}/h1_converged_stats.json", "w"), indent=1)
+    md_txt = ("**Exploratory (post hoc): converged KAN runs only.** " + st["rule"] + ". Failed seeds per σ: "
+              + "; ".join(f"σ={k}: {v}" for k, v in st["failed_seeds_per_sigma"].items()) + "\n\n" + markdown(t, st))
+    open(f"{RES}/h1_converged.md", "w", encoding="utf-8").write(md_txt + "\n"); print(md_txt)
+    # figure: same layout as h1_summary.png, failed runs hollow grey, median bar over converged runs only
+    plt.rcParams.update({"font.size": 10, "font.family": "DejaVu Sans", "axes.titlesize": 10, "axes.titleweight": "bold"})
+    sigmas = sorted(ps.sigma.unique()); xs = {s: i for i, s in enumerate(sigmas)}; rng = np.random.default_rng(0)
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.1))
+    for ax, col, ttl in ((axs[0], "G_star", "Selected grid size G*"), (axs[1], "ratio", "KAN / MLP test RMSE (<1: KAN better)")):
+        for s in sigmas:
+            g = ps[ps.sigma == s]; x = xs[s] + rng.uniform(-.15, .15, len(g)); f = g.failed.values
+            ax.scatter(x[~f], g[col].values[~f], s=30, color=SIG_COLORS.get(s, KAN_C), marker=SIG_MARKERS.get(s, "o"), edgecolor="white", lw=.8, zorder=3)
+            ax.scatter(x[f], g[col].values[f], s=30, facecolor="none", edgecolor="#9c9c9c", marker=SIG_MARKERS.get(s, "o"), lw=1.1, zorder=2)
+            ax.plot([xs[s] - .28, xs[s] + .28], [np.median(g[col].values[~f])] * 2, color=INK, lw=2, zorder=4)
+        ax.set_xticks(range(len(sigmas))); ax.set_xticklabels([f"{s:g}" for s in sigmas]); ax.set_xlabel("label noise σ")
+        ax.set_yscale("log"); ax.set_title(ttl, loc="left", color=INK); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); _style(ax)
+    axs[0].set_yticks(sorted(kd.G.unique())); axs[0].get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter()); axs[0].minorticks_off()
+    axs[1].axhline(1, color=INK2, lw=1, ls="--", zorder=1)
+    h = [plt.Line2D([], [], marker="o", ls="", color=KAN_C, mec="white", label="converged KAN run"),
+         plt.Line2D([], [], marker="o", ls="", mfc="none", mec="#9c9c9c", label="failed KAN run (train RMSE > σ+0.05)"),
+         plt.Line2D([], [], color=INK, lw=2, label="median of converged runs")]
+    fig.legend(handles=h, loc="lower center", ncol=3, frameon=False, fontsize=8, labelcolor=INK)
+    fig.tight_layout(rect=(0, .07, 1, 1)); fig.savefig(f"{FIG}/h1_summary_marked.png", dpi=200); plt.close(fig)
+    print("wrote results/h1_converged_table.csv, h1_converged_stats.json, h1_converged.md, figures/h1_summary_marked.png")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); sp = p.add_subparsers(dest="cmd", required=True)
     r = sp.add_parser("run"); r.add_argument("--seeds", default="0-9"); r.add_argument("--sigmas", default=",".join(map(str, SIGMAS)))
     r.add_argument("--grids", default=",".join(map(str, GRIDS_H1))); r.add_argument("--workers", type=int, default=2)
     r.add_argument("--kan-steps", type=int, default=KAN_STEPS); r.add_argument("--mlp-steps", type=int, default=MLP_STEPS)
     r.add_argument("--quick", action="store_true"); r.add_argument("--verbose", action="store_true")
-    sp.add_parser("analyze")
+    sp.add_parser("analyze"); sp.add_parser("explore")
     a = p.parse_args()
-    cmd_run(a) if a.cmd == "run" else cmd_analyze(a)
+    {"run": cmd_run, "analyze": cmd_analyze, "explore": cmd_explore}[a.cmd](a)
