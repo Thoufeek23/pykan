@@ -15,7 +15,7 @@ Planned hypotheses (to be run for the final report, each on its own branch):
 
 | ID | Hypothesis | Branch |
 |---|---|---|
-| H1 | Label noise: the KAN advantage shrinks with noise, optimal G shifts lower | `h1-label-noise` |
+| H1 | Label noise: the KAN advantage shrinks with noise, optimal G shifts lower | `h1-label-noise` (`src/h1_label_noise.py`, Colab: `notebooks/h1_label_noise_colab.ipynb`) |
 | H2 | Equal training time: with Adam or equal wall-clock, MLPs close part of the gap | `h2-equal-compute` |
 | H3 | Continual learning in 2D: KANs show measurable forgetting | `h3-2d-forgetting` |
 
