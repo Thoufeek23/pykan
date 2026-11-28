@@ -18,6 +18,8 @@ Planned hypotheses (to be run for the final report, each on its own branch):
 | H1 | Label noise: the KAN advantage shrinks with noise, optimal G shifts lower | `h1-label-noise` |
 | H2 | Equal training time: with Adam or equal wall-clock, MLPs close part of the gap | `h2-equal-compute` |
 | H3 | Continual learning in 2D: KANs show measurable forgetting | `h3-2d-forgetting` |
+| H4 | Hybrid MLP + KAN setup: Maintain KAN accuracy but have faster training | 'h4-hybrid' |
+
 
 ## Setup
 
