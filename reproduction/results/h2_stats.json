@@ -1,0 +1,90 @@
+{
+ "exp": {
+  "n_seeds": 10,
+  "cap": 300.0,
+  "ref_gap_median": -2.11079701552151,
+  "kan_failed_seeds": [
+   0,
+   2,
+   4,
+   5,
+   6,
+   7,
+   9
+  ],
+  "H2a_adam_full_budget": {
+   "gap_median": -2.3241290053640142,
+   "closed_fraction": NaN,
+   "wilcoxon_p": NaN,
+   "holds": false,
+   "note": "no KAN advantage in the reference comparison"
+  },
+  "H2b_equal_compute_B10": {
+   "gap_median": -2.331773598427371,
+   "closed_fraction": NaN,
+   "wilcoxon_p": NaN,
+   "holds": false,
+   "note": "no KAN advantage in the reference comparison"
+  },
+  "H2b_equal_compute_B30": {
+   "gap_median": -2.3292236132777178,
+   "closed_fraction": NaN,
+   "wilcoxon_p": NaN,
+   "holds": false,
+   "note": "no KAN advantage in the reference comparison"
+  },
+  "H2b_equal_compute_B100": {
+   "gap_median": -2.3386580512936304,
+   "closed_fraction": NaN,
+   "wilcoxon_p": NaN,
+   "holds": false,
+   "note": "no KAN advantage in the reference comparison"
+  },
+  "main_parts": {
+   "H2a": false,
+   "H2b": false,
+   "H2b_budget_key": "H2b_equal_compute_B30"
+  },
+  "holds": false
+ },
+ "xy": {
+  "n_seeds": 10,
+  "cap": 300.0,
+  "ref_gap_median": 0.4893146340117385,
+  "kan_failed_seeds": [],
+  "H2a_adam_full_budget": {
+   "gap_median": -0.05410812419399454,
+   "closed_fraction": 1.110579411350073,
+   "wilcoxon_p": 0.0009765625,
+   "holds": true
+  },
+  "H2b_equal_compute_B10": {
+   "gap_median": -3.010040647495944,
+   "closed_fraction": 7.1515442994572975,
+   "wilcoxon_p": 0.0009765625,
+   "holds": true
+  },
+  "H2b_equal_compute_B30": {
+   "gap_median": -0.0612317492406453,
+   "closed_fraction": 1.125137784534718,
+   "wilcoxon_p": 0.009765625,
+   "holds": true
+  },
+  "H2b_equal_compute_B100": {
+   "gap_median": 0.5430846585042703,
+   "closed_fraction": -0.10988844550118615,
+   "wilcoxon_p": 0.3125,
+   "holds": false
+  },
+  "main_parts": {
+   "H2a": true,
+   "H2b": true,
+   "H2b_budget_key": "H2b_equal_compute_B30"
+  },
+  "holds": true
+ },
+ "verdict": {
+  "overall": "Partially supported",
+  "rule": "a part holds on a target if the median gap closes by >=50% vs the paper-style reference and a one-sided paired Wilcoxon gives p<0.05; H2 holds on a target if H2a (Adam) or H2b (B=30 CPU-s) holds"
+ }
+}

@@ -1,7 +1,7 @@
 # KAN reproduction
 
 Reproduction of the main claims of *KAN: Kolmogorov–Arnold Networks* (Liu et al., ICLR 2025, arXiv 2404.19756) on top of
-**pykan 0.2.8**, CPU only. It covers five reproduction targets (R1-R5). Three extension hypotheses (H1-H3) are planned but **not run yet**:
+**pykan 0.2.8**, CPU only. It covers five reproduction targets (R1-R5). It also covers three extension hypotheses (H1-H3). H2 has been run and its results are in [RESULTS.md](RESULTS.md) §3:
 
 | ID | What | Script |
 |---|---|---|
