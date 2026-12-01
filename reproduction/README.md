@@ -1,7 +1,7 @@
 # KAN reproduction
 
 Reproduction of the main claims of *KAN: Kolmogorov–Arnold Networks* (Liu et al., ICLR 2025, arXiv 2404.19756) on top of
-**pykan 0.2.8**, CPU only. It covers five reproduction targets (R1-R5). Three extension hypotheses (H1-H3) are planned but **not run yet**:
+**pykan 0.2.8**, CPU only. It covers five reproduction targets (R1-R5) and four extension hypotheses (H1-H4):
 
 | ID | What | Script |
 |---|---|---|
@@ -11,14 +11,16 @@ Reproduction of the main claims of *KAN: Kolmogorov–Arnold Networks* (Liu et a
 | R4 | Continual learning in 1D (KAN vs MLP) | `src/r4_continual.py` |
 | R5 | Training-time ratio KAN/MLP | `src/r5_timing.py` |
 
-Planned hypotheses (to be run for the final report, each on its own branch):
+Each hypothesis is developed on its own branch. The code, results and the hypothesis's section of `RESULTS.md` live on that branch:
 
-| ID | Hypothesis | Branch |
-|---|---|---|
-| H1 | Label noise: the KAN advantage shrinks with noise, optimal G shifts lower | `h1-label-noise` |
-| H2 | Equal training time: with Adam or equal wall-clock, MLPs close part of the gap | `h2-equal-compute` |
-| H3 | Continual learning in 2D: KANs show measurable forgetting | `h3-2d-forgetting` |
-| H4 | Hybrid MLP + KAN setup: Maintain KAN accuracy but have faster training | 'h4-hybrid' |
+| ID | Hypothesis | Branch | Code | Status |
+|---|---|---|---|---|
+| H1 | Label noise shrinks the best grid size and reduces KAN's advantage over MLPs | `h1-label-noise` | `src/h1_label_noise.py`, `notebooks/h1_label_noise_colab.ipynb` | Done: partially supported |
+| H2 | With Adam or an equal compute budget, MLPs close a meaningful part of the gap to KANs | `h2-equal-compute` | `src/h2_equal_compute.py`, `notebooks/h2_equal_compute_colab.ipynb` | Done: partially supported |
+| H3 | KANs show measurable forgetting in 2D continual learning | `h3-2d-forgetting` | — | In progress |
+| H4 | A hybrid model (MLP layer + KAN layer, in either order) keeps KAN accuracy while training faster | `h4-hybrid` | `src/h4_hybrid.py`, `notebooks/h4_hybrid.ipynb` | Results on branch |
+
+H1 and H2 were run on Google Colab (CPU runtime, 2 vCPU). The notebook on each branch reproduces the run.
 
 
 ## Setup

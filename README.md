@@ -1,21 +1,37 @@
-# KAN Reproduction and Extensions (CS536 Machine Learning, Binghamton University)
+# KAN Reproduction and Extensions (CS436/536 Machine Learning, Binghamton University)
 
-This repository is a fork of [KindXiaoming/pykan](https://github.com/KindXiaoming/pykan), the official implementation of
-*KAN: Kolmogorov–Arnold Networks* (Liu et al., ICLR 2025). The upstream code (`kan/`, tutorials, docs) is unchanged.
-Our reproduction of the paper's claims, plus extra experiments, lives in **[`reproduction/`](reproduction/)**:
+This repository is a fork of [KindXiaoming/pykan](https://github.com/KindXiaoming/pykan), the official code for
+*KAN: Kolmogorov–Arnold Networks* (Liu et al., ICLR 2025, [arXiv 2404.19756](https://arxiv.org/abs/2404.19756)).
+We reproduce the paper's main claims and test four hypotheses of our own. The upstream library (`kan/`, tutorials,
+docs) is unchanged; all of our work is in [`reproduction/`](reproduction/).
 
-- [`reproduction/README.md`](reproduction/README.md): setup, how to run, folder layout, deviations from the paper
-- [`reproduction/RESULTS.md`](reproduction/RESULTS.md): full results tables and verdicts
-- [`reproduction/demo.py`](reproduction/demo.py): 25-line demo (grid extension, pruning, symbolic formula)
+- [`reproduction/README.md`](reproduction/README.md): setup, how to run each experiment, deviations from the paper
+- [`reproduction/RESULTS.md`](reproduction/RESULTS.md): results tables, figures and verdicts
+- [`reproduction/demo.py`](reproduction/demo.py): a short demo (grid extension → pruning → symbolic formula)
 
-## Team
+## What we did
 
-| GitHub username | Contribution |
-|---|---|
-| [Thoufeek23](https://github.com/Thoufeek23) | Reproduction R1–R5 (done); planned: H1 (label noise), H3 (2D forgetting) |
-| [jsonzoo](https://github.com/jsonzoo) | Planned: H2 (equal training time); to be filled in by them |
+**Reproduction.** Grid extension and scaling with grid size (R1), KAN vs MLP accuracy per parameter (R2),
+symbolic recovery of a formula (R3), continual learning in 1D (R4) and training time (R5).
 
-Commit history shows each person's work; the hypotheses (H1–H3) have not been run yet and will be developed on the branches `h1-label-noise`, `h2-equal-compute` and `h3-2d-forgetting`.
+**Hypotheses.** Each one is on its own branch:
+
+| ID | Hypothesis | Branch |
+|---|---|---|
+| H1 | Label noise shrinks the best grid size and reduces KAN's advantage over MLPs | `h1-label-noise` |
+| H2 | With Adam or an equal compute budget, MLPs close a meaningful part of the gap to KANs | `h2-equal-compute` |
+| H3 | KANs show measurable forgetting in 2D continual learning | `h3-2d-forgetting` |
+| H4 | A hybrid model (MLP layer + KAN layer, in either order) keeps KAN accuracy while training faster | `h4-hybrid` |
+
+## Team contributions
+
+| Member | Course | GitHub | Contribution |
+|---|---|---|---|
+| Mohamed Thoufeek | CS536 | [Thoufeek23](https://github.com/Thoufeek23) | Reproduced part of the paper's results; designed, ran and analysed H1 (label noise) and H2 (equal compute) |
+| Jason | CS436 | [jsonzoo](https://github.com/jsonzoo) | Reproduced part of the paper's results; designed, ran and analysed H3 (2D forgetting) and H4 (hybrid MLP+KAN) |
+| Both | | | Presentation deck and final report, written together |
+
+The commit history on each branch shows who did what.
 
 ---
 
