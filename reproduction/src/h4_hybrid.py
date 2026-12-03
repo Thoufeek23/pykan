@@ -34,12 +34,22 @@ class KANtoMLP(nn.Module):
 
 KINDS = ("MLP", "KAN", "MLP->KAN", "KAN->MLP")
 
+def fast_kan(m):
+    if hasattr(m, "speed"):
+        m.speed()
+    for mod in m.modules():
+        if hasattr(mod, "symbolic_enabled"):
+            mod.symbolic_enabled = False
+        if hasattr(mod, "save_act"):
+            mod.save_act = False
+    return m
+
 def build(kind, d, hidden, g, seed):
     # hidden is the parameter we tune
     if kind == "MLP": return make_mlp([d, hidden, hidden, 1], seed)                          # 2 hidden layers
-    if kind == "KAN": return KAN(width=[d, hidden, 1], grid=g, k=3, seed=seed, auto_save=False)
-    if kind == "MLP->KAN": return MLPtoKAN(d, hidden, g, 3, seed)
-    if kind == "KAN->MLP": return KANtoMLP(d, hidden, g, 3, seed)
+    if kind == "KAN": return fast_kan(KAN(width=[d, hidden, 1], grid=g, k=3, seed=seed, auto_save=False))
+    if kind == "MLP->KAN": return fast_kan(MLPtoKAN(d, hidden, g, 3, seed))
+    if kind == "KAN->MLP": return fast_kan(KANtoMLP(d, hidden, g, 3, seed))
     raise ValueError(kind)
 
 def n_params(m):
@@ -97,7 +107,7 @@ def acc(seed):
 FKINDS = ("KAN(r4)", "MLP(r4)", "MLP->KAN", "KAN->MLP")
 
 def build_forget(kind, seed):
-    if kind == "KAN(r4)": return KAN(width=[1, 1], grid=200, k=3, seed=seed, auto_save=False)   # r4's exact KAN
+    if kind == "KAN(r4)": return fast_kan(KAN(width=[1, 1], grid=200, k=3, seed=seed, auto_save=False))   # r4's exact KAN
     if kind == "MLP(r4)": return make_mlp([1, 16, 10, 1], seed)                                  # r4's exact MLP
     return build(kind, 1, 8, 20, seed)   # hybrids: hidden=8, G=20 (~220 params, close to r4's models); check printed counts
 
