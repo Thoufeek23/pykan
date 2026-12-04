@@ -11,16 +11,16 @@ Reproduction of the main claims of *KAN: Kolmogorov–Arnold Networks* (Liu et a
 | R4 | Continual learning in 1D (KAN vs MLP) | `src/r4_continual.py` |
 | R5 | Training-time ratio KAN/MLP | `src/r5_timing.py` |
 
-Each hypothesis is developed on its own branch. The code, results and the hypothesis's section of `RESULTS.md` live on that branch:
+Each hypothesis was developed on its own branch and then merged into `master`. All code, results and write-ups are here; full results are in [RESULTS.md](RESULTS.md) §3:
 
 | ID | Hypothesis | Branch | Code | Status |
 |---|---|---|---|---|
 | H1 | Label noise shrinks the best grid size and reduces KAN's advantage over MLPs | `h1-label-noise` | `src/h1_label_noise.py`, `notebooks/h1_label_noise_colab.ipynb` | Done: partially supported |
 | H2 | With Adam or an equal compute budget, MLPs close a meaningful part of the gap to KANs | `h2-equal-compute` | `src/h2_equal_compute.py`, `notebooks/h2_equal_compute_colab.ipynb` | Done: partially supported |
-| H3 | KANs show measurable forgetting in 2D continual learning | `h3-2d-forgetting` | — | In progress |
-| H4 | A hybrid model (MLP layer + KAN layer, in either order) keeps KAN accuracy while training faster | `h4-hybrid` | `src/h4_hybrid.py`, `notebooks/h4_hybrid.ipynb` | Results on branch |
+| H3 | In 2D continual learning, KANs forget more than in 1D | `h3-2d-forgetting` | `src/h3_forgetting_2d.py`, `notebooks/h3_forgetting_2d.ipynb` | Done: not supported |
+| H4 | A hybrid model (MLP layer + KAN layer, in either order) keeps KAN accuracy while training faster | `h4-hybrid` | `src/h4_hybrid.py`, `notebooks/h4_hybrid.ipynb` | Done: partially supported (KAN→MLP only) |
 
-H1 and H2 were run on Google Colab (CPU runtime, 2 vCPU). The notebook on each branch reproduces the run.
+H1 and H2 were run on Google Colab (CPU runtime, 2 vCPU); H3 and H4 were run locally on macOS (H4: Apple M1 Pro). Each notebook reproduces its run.
 
 
 ## Setup

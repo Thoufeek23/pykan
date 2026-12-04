@@ -1,6 +1,6 @@
 # KAN reproduction + extensions: results
 
-Paper: Liu et al., *KAN: Kolmogorov-Arnold Networks* (arXiv 2404.19756). All numbers are from `results/*.csv|json`; seeds 0,1,2 unless stated. Values are mean unless stated. **Headline: the qualitative story (KAN beats MLP in few-parameter regimes, MLPs plateau, KAN ~10x slower, KAN resists forgetting better) reproduces; the paper's clean G^-3/G^-4 scaling and machine-precision symbolic recovery do not reproduce in our setup, and large-G training is unstable.**
+Paper: Liu et al., *KAN: Kolmogorov-Arnold Networks* (arXiv 2404.19756). All numbers are from `results/*.csv|json`; seeds 0,1,2 unless stated. Values are mean unless stated. **Headline: the qualitative story (KAN beats MLP in few-parameter regimes, MLPs plateau, KAN ~10x slower, KAN resists forgetting better) reproduces; the paper's clean G^-3/G^-4 scaling and machine-precision symbolic recovery do not reproduce in our setup, and large-G training is unstable.** **Hypotheses:** H1 (label noise) partially supported; H2 (equal compute) partially supported; H3 (more forgetting in 2D) not supported; H4 (hybrid MLP+KAN) partially supported, for KAN→MLP only.
 
 ## 1. Environment
 | Item | Value |
@@ -38,7 +38,7 @@ Paper: Liu et al., *KAN: Kolmogorov-Arnold Networks* (arXiv 2404.19756). All num
 ## 3. Hypotheses (Part B)
 All four hypotheses were run. Each was developed on its own branch (`h1-label-noise`, `h2-equal-compute`, `h3-2d-forgetting`, `h4-hybrid`) and merged into `master`; the commit history on each branch shows who did what.
 
-### H1: Label noise (run)
+### H1: label noise
 *Hypothesis:* adding label noise shrinks the best grid size G* and reduces KAN's advantage over MLPs.
 
 *Setup (fixed before running):* f(x,y) = exp(sin(πx)+y²). 1000 labelled points split 800 train / 200 validation, with Gaussian noise σ ∈ {0, 0.01, 0.05, 0.1} on train **and** validation labels (the same noise draw scaled by σ, so runs are paired across σ); 1000 clean test points. KAN [2,1,1], grid extension G = 3,5,10,20,50,100, 200 LBFGS steps per grid (R1 recipe, float32). MLP depth 4, width ∈ {10, 28} (the two best R2 shapes), 1800 LBFGS steps. **G\*, the MLP width and the MLP checkpoint (every 50 steps) are all chosen on validation RMSE**; we report clean-test RMSE. 10 seeds (0–9). Primary statistic: median over seeds. Pre-declared tests: Spearman(σ, G\*) < 0 and Spearman(σ, log KAN/MLP) > 0 over all 40 (σ, seed) pairs, plus one-sided paired Wilcoxon σ=0.1 vs σ=0; each part needs both at p < 0.05. Run on Google Colab (Intel Xeon @ 2.20 GHz, 2 vCPU, Python 3.13, torch 2.14.1+cpu, pykan 0.2.8; `results/h1_pip_freeze_colab.txt`): 80 jobs, 3.5 CPU-hours (median 3.9 min per KAN run, 1.4 min per MLP run). Code: `src/h1_label_noise.py`; notebook: `notebooks/h1_label_noise_colab.ipynb`.
@@ -126,6 +126,111 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
 
 **Bottom line.** When the KAN trains successfully, its advantage depends on compute. MLPs match or beat it at small budgets (≤ 30 CPU-s on one thread). With Adam at 300 CPU-s, MLPs fully close the gap on x·y but not on exp. KAN [2,1,1] on exp is unreliable to train (7/10 failures here, 4/10 in H1), and this unreliability matters more for the comparison than the optimizer does.
 
+### H3: forgetting in 2D continual learning
+**Hypothesis.** In 2D, KANs forget more than in 1D. A spline covers a whole input axis, so a bump in one quadrant shares splines with the bumps in other quadrants.
+
+**Setup** (`src/h3_forgetting_2d.py`, `notebooks/h3_forgetting_2d.ipynb`).
+- **Target:** 4 Gaussian bumps (σ = 0.15), one per quadrant, centred at (±0.5, ±0.5).
+- **Phases:** 4 phases, each trained only on one quadrant (order TR, TL, BL, BR). Each phase has 400 train and 500 test points.
+- **Training:** copies R4 exactly (Adam lr 1e-2, 1500 full-batch steps per phase). KAN grids stay fixed at G = 20, k = 3, so the default [-1, 1] grid range covers every quadrant.
+- **Models:** KAN [2,5,1] (435 params), KAN [2,1,1] (87 params) and MLP [2,16,16,1] (337 params).
+- **Control:** joint training on all 4 quadrants (6000 steps).
+- **Seeds and machine:** 3 seeds (0, 1, 2), the same as R4. Run locally on macOS in Python 3.13.5, torch 2.14.1, pykan 0.2.8.
+- **Pre-declared test:**
+  - Forgetting ratio = mean test RMSE on the old quadrants after the last phase ÷ joint-training RMSE.
+  - H3 holds if the KAN's 2D ratio is larger than its 1D ratio from R4.
+
+**Results** (old quadrants = Q1–Q3 after phase 4; median over 3 seeds, per-seed values in brackets; `results/h3_forgetting_2d.csv`, `h3_forgetting_2d_per_seed.csv`):
+
+| model | params | old-region RMSE | joint RMSE | ratio |
+|---|---|---|---|---|
+| KAN [2,5,1], 2D | 435 | 0.088 [0.064, 0.131, 0.088] | 4.0e-4 | **243** [160, 298, 243] |
+| KAN [2,1,1], 2D | 87 | 0.199 [0.165, 0.606, 0.199] | 9.2e-2 | 1.8 [1.8, 10.3, 1.8] |
+| MLP, 2D | 337 | 16.5 [16.5, 23.1, 3.9] | 3.2e-2 | 520 [520, 1101, 119] |
+| KAN [1,1] G=200, 1D (R4) | 209 | 0.247 [0.217, 0.258, 0.247] | 3.7e-5 | **6726** [1568, 9391, 6726] |
+| MLP, 1D (R4) | 213 | 95.1 [95.1, 380, 36.9] | 1.5e-2 | 7389 [7389, 15676, 2491] |
+
+**Verdict: Not supported.**
+- The KAN's 2D forgetting ratio is about 28x **smaller** than its 1D ratio: median 243 vs 6726. Every 2D seed is below every 1D seed.
+- The absolute old-region error is also lower in 2D: 0.088 vs 0.247.
+- So, by the pre-declared test, KANs do not forget more in 2D than in 1D.
+
+**Observations.**
+- **KANs do forget in 2D.**
+  - KAN [2,5,1] fits each quadrant to about 7e-4 RMSE right after learning it.
+  - One phase later, the error on that quadrant jumps to 0.06–0.15 (`h3_forget_matrix.png`).
+  - After the last phase, the old quadrants sit at 0.06–0.13, about 220x the joint-training floor.
+  - So the forgetting is clearly measurable. It is just not worse than in 1D.
+- **The KAN still forgets far less than the MLP.** The MLP's old-region RMSE of 3.9–23 is mostly caused by predictions blowing up in quadrants it is not trained on (`h3_forgetting_2d.png`), as in R4. So it overstates "forgetting" in the usual sense.
+- **KAN [2,1,1] cannot represent the four-bump target.** Even joint training only reaches about 0.09 RMSE. Its low ratio (1.8) reflects underfitting, not good retention, so it should not be read as evidence either way.
+- **The ratio depends heavily on its denominator.**
+  - The 1D KAN's joint floor (3.7e-5) is 10x lower than the 2D KAN's (4.0e-4). This alone accounts for a factor of about 10 in the ratio.
+  - The 1D and 2D tasks also differ in bump width (0.07 vs 0.15), number of regions (5 vs 4) and model size.
+  - The 2D-vs-1D comparison therefore shows the direction of the effect, but not its exact size.
+
+### H4: hybrid MLP + KAN
+**Hypothesis.** A hybrid with one MLP layer and one KAN layer keeps most of a KAN's accuracy per parameter and its resistance to forgetting, while training faster than a full KAN.
+
+**Setup** (`src/h4_hybrid.py`, `notebooks/h4_hybrid.ipynb`).
+- **Models:**
+  - MLP [d, h, h, 1] (SiLU).
+  - KAN [d, h, 1].
+  - MLP→KAN: Linear(d, h) → tanh → KAN layer [h, 1]. The tanh keeps the KAN's inputs inside its [-1, 1] grid.
+  - KAN→MLP: KAN layer [d, h] → SiLU → Linear(h, 1).
+  - KAN parts use G = 5, k = 3. The hidden width h is chosen per model so the parameter count is closest to a budget of 150, 300 or 600.
+- **Accuracy test:** x·y, exp(sin(πx)+y²) and a 20-D target exp(0.01·Σ sin²(πxᵢ/2)). 1000 train / 1000 test points. Every model gets the same Adam loop as R4 (lr 1e-2, 2000 full-batch steps). Final test RMSE is reported.
+- **Speed test:** median wall-clock time per Adam step (30 steps after 5 warm-up steps) on the full training set. pykan's symbolic branch and activation saving are switched off for every KAN part (`fast_kan`), as the pykan README advises for custom training loops.
+- **Forgetting test:** R4's 1D five-peak test. R4's KAN [1,1] G=200 (209 params) and MLP [1,16,10,1] (213 params) are compared with hybrids at h = 8, G = 20 (KAN→MLP 241, MLP→KAN 248 params).
+- **Seeds and machine:** 3 seeds (0, 1, 2), medians reported. Apple M1 Pro CPU, 2 torch threads, float32.
+- No pass/fail rule was fixed in advance.
+
+**Accuracy** (median test RMSE; `results/h4_acc_median.csv`, `h4_acc_per_seed.csv`):
+
+| task | budget | KAN | KAN→MLP | MLP→KAN | MLP |
+|---|---|---|---|---|---|
+| x·y | 150 | 8.8e-4 | 8.0e-4 | 8.2e-4 | 2.1e-3 |
+| x·y | 300 | 4.4e-4 | 5.3e-4 | 6.9e-4 | 7.8e-4 |
+| x·y | 600 | 4.4e-4 | 2.8e-4 | 5.1e-4 | 6.8e-4 |
+| exp | 150 | 5.8e-3 | 1.8e-2 | 7.4e-2 | 3.5e-2 |
+| exp | 300 | 5.4e-3 | 1.7e-2 | 3.6e-2 | 3.2e-2 |
+| exp | 600 | 4.7e-3 | 1.1e-2 | 1.9e-2 | 1.9e-2 |
+| 20-D | 150* | 1.5e-3 | 2.8e-3 | 1.8e-2 | 1.8e-2 |
+| 20-D | 300* | 1.5e-3 | 2.8e-3 | 1.9e-2 | 1.7e-2 |
+| 20-D | 600 | 9.2e-4 | 7.6e-4 | 1.8e-2 | 1.6e-2 |
+
+\* At 20-D the smallest possible KAN (294 params) and KAN→MLP (282 params) are already near 300, so at budget 150 they have about twice the MLP's and MLP→KAN's parameters.
+
+**Speed** (time per step of the KAN divided by that of each model, range over the three budgets; >1 means faster than the KAN):
+
+| task | KAN→MLP | MLP→KAN | MLP |
+|---|---|---|---|
+| x·y | 3.2–3.9x | 0.61–0.84x | 9.7–14.0x |
+| exp | 3.3–3.9x | 0.60–0.87x | 9.6–13.0x |
+| 20-D | 1.3–1.4x | 0.84–1.24x | 9.1–13.1x |
+
+**Forgetting** (1D five-peak test; RMSE on peaks 1–4 after phase 5; `results/h4_forget_median.csv`, `h4_forget_per_seed.csv`):
+
+| model | params | old-region RMSE | joint RMSE |
+|---|---|---|---|
+| KAN (R4) | 209 | 0.247 [0.217, 0.258, 0.247] | 9.5e-6 |
+| KAN→MLP | 241 | 0.311 [0.293, 0.332, 0.311] | 8.9e-4 |
+| MLP→KAN | 248 | 0.783 [0.783, 0.684, 1.017] | 3.2e-3 |
+| MLP (R4) | 213 | 200 [296, 80.6, 200] | 1.9e-2 |
+
+**Verdict: Partially supported, for KAN→MLP only.**
+- **KAN→MLP** trains 3.2–3.9x faster per step than the KAN on the 2D tasks (1.3–1.4x on 20-D).
+  - It roughly keeps KAN accuracy on x·y and 20-D. It is better than the KAN at 600 params on both, and beats the KAN in 5/9 (x·y) and 3/9 (20-D) seed-budget runs.
+  - On exp it is 2.3–3.2x worse than the KAN (0/9 wins). It is still 1.5–21x better than the MLP on every task.
+  - It forgets slightly more than the KAN (0.31 vs 0.25) and far less than the MLP.
+- **MLP→KAN** fails on both counts.
+  - It is not faster than the KAN (0.6–1.2x).
+  - Its accuracy falls to MLP level on exp and 20-D (4–19x worse than the KAN). It matches the KAN only on x·y.
+  - It forgets about 3x more than the KAN.
+
+**Observations.**
+- **Which way round the layers go matters.** With the KAN layer on the raw inputs, the network still learns one smooth 1D function per input coordinate, which suits these additive targets. With the KAN after a Linear + tanh layer, it only sees mixed, squashed features and loses most of that advantage.
+- **The pure KAN is still 9–14x slower per step than a parameter-matched MLP.** This matches R5 (about 10x). The fastest hybrid narrows the gap to about 3x on the 2D tasks.
+
 ## 4. Deviations from the spec / paper
 - **Grid updates:** all stages use pykan's default `update_grid=True` (the pykan grid-extension tutorial default). My first attempt with `update_grid=False` broke [2,1,1] (hidden-node range [-1,2] outside the fixed grid) and was discarded. Variant R1b (grid updated only in the first stage) behaves the same at large G.
 - **Precision:** everything runs in float32 (torch default). pykan's tutorials use float64; R1c repeats [2,1,1] in float64 (3 seeds). It converged on all 3 seeds, but note float64 also changes the random init, so seeds are not comparable across precisions. R2, R3 and R4 were **not** rerun in float64.
@@ -146,6 +251,16 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
     - MLP-LBFGS stops early after 5 chunks with no improvement.
   - **Budget overshoot.** Jobs stop at the first checkpoint past 300 CPU-s (up to 342 s). Scoring only uses checkpoints at or below each budget.
   - **Reporting.** The exp "converged seeds" analysis is post hoc.
+- **H3:**
+  - 3 seeds and no significance test, the same as R4.
+  - Run on a different machine from R4. This affects only accuracy, which does not depend on the machine beyond float32 rounding.
+  - The run log was not committed.
+- **H4:**
+  - At 20-D, budgets 150 and 300 are not parameter-matched for the KAN and KAN→MLP (see the table note).
+  - Times are wall-clock per step on an M1 Pro. They are comparable within H4 only, not with R5 or H2.
+  - The first H4 run left pykan's symbolic branch on, which inflated every KAN time. It was re-run with it off. Test RMSE was bit-identical before and after, confirming the fix changed only the timing.
+  - The forgetting results come from the first run. They do not depend on timing, so they were not re-run.
+  - 3 seeds, no significance tests, and no pass/fail rule fixed in advance.
 
 ## 5. Figure index (`figures/`)
 | File | Description |
@@ -163,5 +278,12 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
 | `demo_terminal.png` | Terminal-style render of `logs/demo_output.txt` |
 | `h2_curves.png` | H2: median test RMSE (IQR band) vs training CPU-seconds for KAN-LBFGS, MLP-LBFGS and MLP-Adam, per target |
 | `h2_gap.png` | H2: per-seed gap log10(MLP-best/KAN) at each budget, with the LBFGS-vs-LBFGS reference line |
+| `h3_forgetting_2d.png` | H3: predictions of each model after each phase (seed 0; colour clipped at 1.5) |
+| `h3_forget_matrix.png` | H3: median test RMSE per quadrant (columns) after each phase (rows), per model |
+| `h3_forgetting_bars.png` | H3: old-region RMSE after the last phase vs the joint-training control |
+| `h3_2d_vs_1d.png` | H3: forgetting ratio, 2D vs 1D (R4): the pre-declared test |
+| `h4_acc.png` | H4: test RMSE vs parameter budget for MLP, KAN and both hybrids, per task |
+| `h4_time.png` | H4: time per Adam step at about 300 params, and slowdown relative to the MLP |
+| `h4_forget.png` | H4: 1D forgetting (R4 test): old-peak RMSE after the last phase vs the joint-training control, for the KAN, MLP and both hybrids |
 
 Other files: `demo.py` (~25 lines of code; KAN [2,5,1] → grid extension → prune → symbolic; output `logs/demo_output.txt`, formula `1.001·exp(1.0·y² + 1.0·sin(3.142x)) − 0.001`, test RMSE 3.6e-4), `run_all.sh` (end-to-end driver; not re-run as a single script, since the actual runs were launched in stages), per-run logs in `logs/`.

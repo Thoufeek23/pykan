@@ -20,7 +20,7 @@ symbolic recovery of a formula (R3), continual learning in 1D (R4) and training 
 |---|---|---|
 | H1 | Label noise shrinks the best grid size and reduces KAN's advantage over MLPs | `h1-label-noise` |
 | H2 | With Adam or an equal compute budget, MLPs close a meaningful part of the gap to KANs | `h2-equal-compute` |
-| H3 | KANs show measurable forgetting in 2D continual learning | `h3-2d-forgetting` |
+| H3 | In 2D continual learning, KANs forget more than in 1D | `h3-2d-forgetting` |
 | H4 | A hybrid model (MLP layer + KAN layer, in either order) keeps KAN accuracy while training faster | `h4-hybrid` |
 
 ## Team contributions
