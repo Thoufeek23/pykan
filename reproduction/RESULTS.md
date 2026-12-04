@@ -36,7 +36,7 @@ Paper: Liu et al., *KAN: Kolmogorov-Arnold Networks* (arXiv 2404.19756). All num
 | 1e-2 | 2 | [2,2,1] | correct main term + spurious 0.013·sin(0.881x − 1.245) | 1.1e-3 |
 
 ## 3. Hypotheses (Part B)
-Each hypothesis is on its own branch: `h1-label-noise`, `h2-equal-compute`, `h3-2d-forgetting`. H1 has been run; H2 and H3 are planned.
+All four hypotheses were run. Each was developed on its own branch (`h1-label-noise`, `h2-equal-compute`, `h3-2d-forgetting`, `h4-hybrid`) and merged into `master`; the commit history on each branch shows who did what.
 
 ### H1: Label noise (run)
 *Hypothesis:* adding label noise shrinks the best grid size G* and reduces KAN's advantage over MLPs.
@@ -69,9 +69,62 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
 - With clean labels, validation-based selection is fragile. For seeds 1 and 7 at σ=0, validation RMSE is lowest at large G (50 / 20), but test RMSE is 4–20x worse than at G=10. The large-G blow-up hits a few test regions the 200 validation points do not cover.
 - Once σ ≥ 0.01, validation selection matches the test-set oracle closely (median ratio 0.60 vs 0.60 at σ=0.01).
 
-### Planned
-- **H2, equal training time:** with Adam or an equal wall-clock budget, MLPs close a meaningful part of the gap to KANs.
-- **H3, 2D forgetting:** KANs show measurable catastrophic forgetting in 2D continual learning.
+### H2: equal compute and optimizer choice
+**Hypothesis.** With Adam or an equal compute budget, MLPs close a meaningful part of the gap to KANs.
+
+**Setup.**
+- **Targets:** exp(sin(πx)+y²) and x·y. Data: 800 train / 200 validation / 1000 test.
+- **Models:**
+  - KAN: [2,1,1] for exp and [2,2,1] for x·y, trained with the paper's recipe (LBFGS; grid 3→5→10→20→50→100; 200 steps per grid).
+  - MLP: the best R2 shape (depth 4, width 10 for exp; depth 2, width 80 for x·y), trained with LBFGS (R2 settings) or with Adam (lr 1e-3).
+- **Compute and selection:**
+  - Each job runs on 1 thread, in float64, with a hard cap of **300 training CPU-seconds**. Evaluation time is not counted.
+  - Checkpoints are scored on validation. Test RMSE is read at budgets B = 10, 30, 100 and 300 CPU-s, using the best-validation checkpoint within the budget.
+  - "MLP-best" picks LBFGS or Adam by validation.
+- **Seeds and machine:** 10 seeds (one seed sets both data and init). Colab: Intel Xeon @ 2.20 GHz, 2 vCPU, Python 3.13.18, torch 2.14.1+cpu, pykan 0.2.8. Total time was 6.2 job-hours (`results/h2_pip_freeze_colab.txt`).
+- **Pre-declared test.**
+  - Gap = log10(MLP RMSE / KAN RMSE); positive means the KAN is better.
+  - Reference = LBFGS-vs-LBFGS gap at the full budget (the paper's setting).
+  - H2a = MLP-best gap at the full budget. H2b = MLP-best gap at B = 30.
+  - A part holds if the median gap closes by ≥ 50% and a one-sided paired Wilcoxon gives p < 0.05. If the reference gap is ≤ 0, there is no KAN advantage to close.
+
+**Results** (median test RMSE over 10 seeds; `results/h2_table.csv`, `h2_stats.json`):
+
+| target | B (CPU-s) | KAN | MLP-LBFGS | MLP-Adam | MLP-best | median gap | KAN wins |
+|---|---|---|---|---|---|---|---|
+| exp | 10 | 6.6e-1 | 3.1e-3 | 3.1e-2 | 3.1e-3 | −2.33 | 0/10 |
+| exp | 30 | 6.4e-1 | 2.5e-3 | 6.6e-3 | 2.5e-3 | −2.33 | 0/10 |
+| exp | 100 | 5.2e-1 | 2.4e-3 | 2.3e-3 | 1.9e-3 | −2.34 | 2/10 |
+| exp | 300 | 3.5e-1 | 2.4e-3 | 1.3e-3 | 1.4e-3 | −2.32 | 2/10 |
+| x·y | 10 | 3.3e-1 | 3.4e-4 | 2.3e-3 | 3.4e-4 | −3.01 | 0/10 |
+| x·y | 30 | 2.8e-4 | 3.1e-4 | 2.4e-4 | 2.4e-4 | −0.06 | 2/10 |
+| x·y | 100 | 6.9e-5 | 3.0e-4 | 2.1e-4 | 2.2e-4 | +0.54 | 8/10 |
+| x·y | 300 | 1.2e-4 | 2.6e-4 | 1.2e-4 | 1.2e-4 | −0.05 | 5/10 |
+
+| target | reference gap | H2a (Adam, full budget) | H2b (B = 30) | holds? |
+|---|---|---|---|---|
+| x·y | +0.49 (KAN ≈ 3x better) | gap −0.05, 111% closed, p = 0.001 | gap −0.06, 113% closed, p = 0.010 | **yes** |
+| exp | −2.11 (no KAN advantage) | n/a | n/a | **no** (nothing to close) |
+
+**Verdict: Partially supported.**
+- On x·y, a KAN advantage exists (about 3x at the full budget with LBFGS). MLPs close all of it, either with Adam at the full budget or by stopping both models at 30 CPU-s.
+- On exp, the pre-declared test cannot apply. The KAN [2,1,1] got stuck in the known bad local minimum (train RMSE 0.2–0.65 at every G) on **7 of 10 seeds (0, 2, 4, 5, 6, 7, 9)**, even in float64, so the median KAN never beats the MLP.
+
+**Observations.**
+- **The KAN needs compute before its advantage appears.**
+  - On x·y, the median KAN only overtakes the MLPs after about 30 CPU-s and leads clearly at 100 CPU-s (gap +0.54, 8/10 wins). This lead is not significantly different from the reference (p = 0.31).
+  - At 300 CPU-s the KAN's median gets slightly worse, because G = 100 overfits or destabilises (train RMSE rises at G = 100, as in R1). Adam meanwhile keeps improving, so the gap closes again.
+  - MLPs reach about 3e-4 in 1–2 CPU-s (`h2_curves.png`).
+- **Exploratory, post hoc: exp seeds where the KAN converged (1, 3, 8).**
+  - With LBFGS at the full budget, the KAN leads by −0.12, +1.86 and +1.46 decades. MLP-best barely changes this: −0.35, +1.79, +1.73.
+  - So on a converged exp KAN, Adam does **not** close the gap. Only a small budget does: at B ≤ 30 the MLP wins on all three seeds, because the KAN is still at G = 3.
+- **B = 10 is partly a measurement artifact.** The first KAN checkpoint comes after a 50-step chunk, which costs about 10–12 CPU-s. At B = 10 the KAN is therefore scored at initialisation. B = 30 (the pre-declared main budget) is not affected.
+- **Adam vs LBFGS for the MLP:**
+  - LBFGS is better at small budgets.
+  - Adam overtakes it by 100–300 CPU-s on both targets: it was chosen in 7/10 (exp) and 10/10 (x·y) seeds at 300 CPU-s.
+  - LBFGS plateaus early, around 2.4e-3 for exp and 2.6e-4 for x·y, matching R2.
+
+**Bottom line.** When the KAN trains successfully, its advantage depends on compute. MLPs match or beat it at small budgets (≤ 30 CPU-s on one thread). With Adam at 300 CPU-s, MLPs fully close the gap on x·y but not on exp. KAN [2,1,1] on exp is unreliable to train (7/10 failures here, 4/10 in H1), and this unreliability matters more for the comparison than the optimizer does.
 
 ## 4. Deviations from the spec / paper
 - **Grid updates:** all stages use pykan's default `update_grid=True` (the pykan grid-extension tutorial default). My first attempt with `update_grid=False` broke [2,1,1] (hidden-node range [-1,2] outside the fixed grid) and was discarded. Variant R1b (grid updated only in the first stage) behaves the same at large G.
@@ -84,6 +137,15 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
 - **R5:** timings from a separate clean serial run, not the (contended) R2 runs.
 - **H1:** G ≤ 100 (G=500/1000 diverged in R1 and cost ~45 min per run; G=200 was already past the optimum). G\* is chosen on a noisy validation split, not on test; the oracle ratio is reported only for comparison. The converged-run analysis and its σ+0.05 rule were added after seeing the results. H1 ran on Google Colab (Xeon, 2 vCPU), not on the R1–R5 laptop; every H1 comparison is between models trained in that same environment.
 - pykan's per-call checkpoint saving was patched off (`MultKAN.log_history`); it breaks parallel runs and does not affect training.
+- **H2:**
+  - **Compute measure.** Compute is measured as process CPU time on one thread, not wall-clock, because the Colab VM is shared. Colab hardware differs from the laptop used for R1–R5.
+  - **Precision.** H2 runs in float64; R1–R5 and H1 use float32.
+  - **Chunked training.**
+    - KAN and MLP-LBFGS train in chunks (50 KAN steps, 10 MLP-LBFGS steps), and each chunk starts a fresh LBFGS history.
+    - The KAN grid is updated only in the first chunk of each grid. That chunk is 50 steps, so this matches pykan's update every 5 steps up to step 50.
+    - MLP-LBFGS stops early after 5 chunks with no improvement.
+  - **Budget overshoot.** Jobs stop at the first checkpoint past 300 CPU-s (up to 342 s). Scoring only uses checkpoints at or below each budget.
+  - **Reporting.** The exp "converged seeds" analysis is post hoc.
 
 ## 5. Figure index (`figures/`)
 | File | Description |
@@ -99,5 +161,7 @@ Here G\* falls 50 → 10 → 5 → 5 (Spearman ρ = −0.76, p = 1.4e-5), and th
 | `h1_summary.png` | H1: per-seed G\* and KAN/MLP test-RMSE ratio vs σ, all 10 seeds (primary analysis) |
 | `h1_summary_marked.png` | H1: same, failed KAN runs hollow, medians over converged runs (exploratory) |
 | `demo_terminal.png` | Terminal-style render of `logs/demo_output.txt` |
+| `h2_curves.png` | H2: median test RMSE (IQR band) vs training CPU-seconds for KAN-LBFGS, MLP-LBFGS and MLP-Adam, per target |
+| `h2_gap.png` | H2: per-seed gap log10(MLP-best/KAN) at each budget, with the LBFGS-vs-LBFGS reference line |
 
 Other files: `demo.py` (~25 lines of code; KAN [2,5,1] → grid extension → prune → symbolic; output `logs/demo_output.txt`, formula `1.001·exp(1.0·y² + 1.0·sin(3.142x)) − 0.001`, test RMSE 3.6e-4), `run_all.sh` (end-to-end driver; not re-run as a single script, since the actual runs were launched in stages), per-run logs in `logs/`.
