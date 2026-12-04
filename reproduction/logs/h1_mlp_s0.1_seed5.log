@@ -1,0 +1,2 @@
+16:05:34 MLP sigma=0.1 seed=5 w=10 step*=50 val=1.073e-01 test=2.192e-02 37s
+16:06:32 MLP sigma=0.1 seed=5 w=28 step*=50 val=1.085e-01 test=2.396e-02 58s

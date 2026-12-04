@@ -1,0 +1,58 @@
+{
+ "model": "mlp",
+ "sigma": 0.01,
+ "seed": 7,
+ "steps": 1800,
+ "candidates": [
+  {
+   "width": 10,
+   "params": 371,
+   "best_step": 100,
+   "val_rmse": 0.01129967998713255,
+   "train_rmse": 0.011145486496388912,
+   "test_rmse": 0.006526735611259937,
+   "test_rmse_median": 0.0031353533267974854,
+   "test_rmse_final_step": 0.006526735611259937,
+   "seconds": 35.542826414108276
+  },
+  {
+   "width": 28,
+   "params": 2549,
+   "best_step": 100,
+   "val_rmse": 0.010239798575639725,
+   "train_rmse": 0.0101991081610322,
+   "test_rmse": 0.0038986331783235073,
+   "test_rmse_median": 0.0016565322875976562,
+   "test_rmse_final_step": 0.0038986331783235073,
+   "seconds": 46.34430646896362
+  }
+ ],
+ "chosen": {
+  "width": 28,
+  "params": 2549,
+  "best_step": 100,
+  "val_rmse": 0.010239798575639725,
+  "train_rmse": 0.0101991081610322,
+  "test_rmse": 0.0038986331783235073,
+  "test_rmse_median": 0.0016565322875976562,
+  "test_rmse_final_step": 0.0038986331783235073,
+  "seconds": 46.34430646896362
+ },
+ "wall_seconds": 81.8981339931488,
+ "env": {
+  "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "matplotlib": "3.10.0",
+  "sympy": "1.14.0",
+  "pykan": "0.2.8",
+  "device": "cpu",
+  "cuda": false,
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "ram_gb": null,
+  "cpu_count": 2,
+  "colab": true
+ }
+}

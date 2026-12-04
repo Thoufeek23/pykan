@@ -1,0 +1,6 @@
+15:34:30 KAN sigma=0.0 seed=3 G=3 train=1.930e-02 val=1.931e-02 test=1.897e-02 19s
+15:34:56 KAN sigma=0.0 seed=3 G=5 train=4.285e-03 val=4.168e-03 test=4.373e-03 26s
+15:35:17 KAN sigma=0.0 seed=3 G=10 train=4.674e-04 val=5.316e-04 test=5.192e-04 21s
+15:35:39 KAN sigma=0.0 seed=3 G=20 train=1.125e-04 val=1.008e-04 test=1.323e-04 22s
+15:36:08 KAN sigma=0.0 seed=3 G=50 train=1.416e-05 val=2.152e-05 test=6.342e-05 29s
+15:36:46 KAN sigma=0.0 seed=3 G=100 train=1.079e-05 val=1.811e-05 test=4.567e-04 37s

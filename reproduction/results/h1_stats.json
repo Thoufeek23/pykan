@@ -1,0 +1,32 @@
+{
+ "spearman_sigma_Gstar": {
+  "rho": -0.3569433744336821,
+  "p": 0.02376061809024712,
+  "n": 40
+ },
+ "spearman_sigma_logratio": {
+  "rho": -0.011622582663390894,
+  "p": 0.9432552438855252,
+  "n": 40
+ },
+ "wilcoxon_Gstar_hi_lt_lo": {
+  "stat": 9.0,
+  "p": 0.03125,
+  "n": 10,
+  "sigma_lo": 0.0,
+  "sigma_hi": 0.1
+ },
+ "wilcoxon_logratio_hi_gt_lo": {
+  "stat": 26.0,
+  "p": 0.5771484375,
+  "n": 10,
+  "sigma_lo": 0.0,
+  "sigma_hi": 0.1
+ },
+ "verdict": {
+  "H1a_Gstar_shrinks": true,
+  "H1b_gap_shrinks": false,
+  "overall": "Partially supported",
+  "rule": "each part needs both its Spearman and its Wilcoxon test at p<0.05 in the predicted direction"
+ }
+}
